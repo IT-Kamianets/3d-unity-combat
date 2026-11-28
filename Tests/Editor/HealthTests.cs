@@ -100,5 +100,26 @@ namespace ITKamianets.Engine.Combat.Tests
 			Assert.AreEqual(30f, a.Current, 0.001f);
 			Assert.AreEqual(30f, b.Current, 0.001f);
 		}
+			[Test]
+		public void The_maximum_can_change_with_or_without_a_refill()
+		{
+			var health = NewTarget(Vector3.zero, 1, 100f);
+			health.ApplyDamage(new DamageInfo(60f));
+			health.SetMax(200f, false);
+			Assert.AreEqual(40f, health.Current, 1e-4f, "kept what it had");
+			health.SetMax(30f, false);
+			Assert.AreEqual(30f, health.Current, 1e-4f, "cut down to the new maximum");
+			health.SetMax(80f, true);
+			Assert.AreEqual(80f, health.Current, 1e-4f, "refilled");
+			health.SetMax(-5f, true);
+			Assert.AreEqual(1f, health.MaxHealth, 1e-4f, "never below one");
+		}
+
+		[Test]
+		public void Projectiles_share_one_material_per_colour()
+		{
+			Assert.AreSame(Projectile.MaterialFor(Color.red), Projectile.MaterialFor(Color.red));
+			Assert.AreNotSame(Projectile.MaterialFor(Color.red), Projectile.MaterialFor(Color.blue));
+		}
 	}
 }

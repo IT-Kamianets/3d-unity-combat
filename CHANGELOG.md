@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Fixes from the November 2026 code review:
+
+- Projectiles share one material per colour and use a non-allocating cast with a hit point fallback.
+- `Health.SetMax(value, refill)`; the maximum is never below 1. README: queries and projectiles find targets by `Health`.
+
 ## 0.2.0
 
 - `Projectile`: a straight-flying attack that hurts the first enemy it meets.

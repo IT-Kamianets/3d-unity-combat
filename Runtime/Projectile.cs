@@ -22,6 +22,29 @@ namespace ITKamianets.Engine.Combat
 		Vector3 _direction;
 		float _travelled;
 
+		// One material per colour for the default sphere, shared by every projectile, instead of a new one each launch.
+		static readonly System.Collections.Generic.Dictionary<Color, Material> Materials = new System.Collections.Generic.Dictionary<Color, Material>();
+		static readonly RaycastHit[] Hits = new RaycastHit[32];
+		static readonly System.Comparison<RaycastHit> ByDistance = (a, b) => a.distance.CompareTo(b.distance);
+
+		public static Material MaterialFor(Color colour)
+		{
+			if (Materials.TryGetValue(colour, out var material) && material != null) return material;
+			var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+			material = new Material(shader) { name = "Projectile" };
+			material.SetColor("_BaseColor", colour);
+			material.color = colour;
+			Materials[colour] = material;
+			return material;
+		}
+
+		/// <summary>Where a cast hit landed. A cast that starts inside a collider reports no point, so use the closest one.</summary>
+		internal static Vector3 HitPoint(in RaycastHit hit, Vector3 from)
+		{
+			if (hit.distance > 0f || hit.point != Vector3.zero) return hit.point;
+			return hit.collider != null ? hit.collider.ClosestPoint(from) : from;
+		}
+
 		/// <summary>
 		/// Starts a projectile at <paramref name="origin"/> flying along <paramref name="direction"/>. If
 		/// <paramref name="visual"/> is null, a small sphere of <paramref name="colour"/> is used.
@@ -35,11 +58,7 @@ namespace ITKamianets.Engine.Combat
 			if (visual == null)
 			{
 				go.transform.localScale = Vector3.one * radius * 2f;
-				var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-				var material = new Material(shader);
-				material.SetColor("_BaseColor", colour);
-				material.color = colour;
-				go.GetComponent<Renderer>().sharedMaterial = material;
+				go.GetComponent<Renderer>().sharedMaterial = MaterialFor(colour);
 			}
 
 			go.transform.position = origin;
@@ -60,16 +79,19 @@ namespace ITKamianets.Engine.Combat
 			if (step <= 0f) return;
 
 			// Look ahead along this frame's path; stop at the first enemy or at the world.
-			var hits = Physics.SphereCastAll(transform.position, Radius, _direction, step, Mask, QueryTriggerInteraction.Ignore);
-			System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-			foreach (var hit in hits)
+			var from = transform.position;
+			var count = Physics.SphereCastNonAlloc(from, Radius, _direction, Hits, step, Mask, QueryTriggerInteraction.Ignore);
+			System.Array.Sort(Hits, 0, count, Comparer.Instance);
+			for (var i = 0; i < count; i++)
 			{
+				var hit = Hits[i];
+				if (hit.collider == null) continue;
 				var health = hit.collider.GetComponentInParent<Health>();
 				if (health != null)
 				{
 					if (health.Team == Team || !health.IsAlive) continue; // flies through friends and the fallen
 					var info = Damage;
-					info.Point = hit.point;
+					info.Point = HitPoint(hit, from);
 					health.ApplyDamage(info);
 					Hit?.Invoke(this, health);
 				}
@@ -80,6 +102,12 @@ namespace ITKamianets.Engine.Combat
 			transform.position += _direction * step;
 			_travelled += step;
 			if (_travelled >= Range) Destroy(gameObject);
+		}
+
+		sealed class Comparer : System.Collections.Generic.IComparer<RaycastHit>
+		{
+			public static readonly Comparer Instance = new Comparer();
+			public int Compare(RaycastHit a, RaycastHit b) => ByDistance(a, b);
 		}
 	}
 }

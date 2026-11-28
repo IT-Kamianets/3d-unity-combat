@@ -54,11 +54,19 @@ namespace ITKamianets.Engine.Combat
 		public float MaxHealth
 		{
 			get => maxHealth;
-			set
-			{
-				maxHealth = Mathf.Max(1f, value);
-				_current = Mathf.Min(Current, maxHealth);
-			}
+			set => SetMax(value, false);
+		}
+
+		/// <summary>
+		/// Changes the maximum (at least 1). With <paramref name="refill"/> the health becomes full; otherwise it stays
+		/// what it was, cut down to the new maximum. A dead target stays dead either way.
+		/// </summary>
+		public void SetMax(float value, bool refill)
+		{
+			EnsureStarted();
+			maxHealth = Mathf.Max(1f, value);
+			if (_current <= 0f) return;
+			_current = refill ? maxHealth : Mathf.Min(_current, maxHealth);
 		}
 
 		/// <summary>Teams are plain numbers chosen by the game; attacks skip targets on their own team.</summary>
@@ -97,6 +105,8 @@ namespace ITKamianets.Engine.Combat
 		{
 			if (_started) return;
 			_started = true;
+			// A maximum of zero or less (from the inspector) would start the target dead and break Fraction.
+			maxHealth = Mathf.Max(1f, maxHealth);
 			_current = maxHealth;
 		}
 
@@ -130,6 +140,7 @@ namespace ITKamianets.Engine.Combat
 		public void Restore()
 		{
 			_started = true;
+			maxHealth = Mathf.Max(1f, maxHealth);
 			_current = maxHealth;
 		}
 	}
