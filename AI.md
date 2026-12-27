@@ -4,7 +4,7 @@
 damage and death events, teams, melee cone and area attacks, and straight-flying projectiles. No classes, spells,
 weapons, loot, experience, UI or networking: those are the game's. Namespace `ITKamianets.Engine.Combat`, one
 Runtime assembly `ITKamianets.Engine.Combat` (no references; depends only on the Unity physics module), tests in
-`Tests/Editor`. There is no `Editor/` folder. Unity 6000.6. Version in `package.json`. Used by several games; the
+`Tests/Editor`. There is no `Editor/` folder. Unity 6000.7. Version in `package.json`. Used by several games; the
 `3d-unity-feedback` package depends on it.
 
 ## Public API by file
@@ -54,7 +54,7 @@ Runtime assembly `ITKamianets.Engine.Combat` (no references; depends only on the
 
 CI does not run Unity (no license): C# is not compiled and `Tests/` do not run there. CI checks the changeset,
 `package.json`, the `.meta` pairs and the release step. Compile and run the Test Runner (EditMode and PlayMode)
-in Unity 6000.6 before opening a pull request and say so in it.
+in Unity 6000.7 before opening a pull request and say so in it.
 
 ## Releasing
 
